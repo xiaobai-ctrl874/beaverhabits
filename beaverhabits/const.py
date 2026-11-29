@@ -1,4 +1,6 @@
-PAGE_TITLE = "Beaver Habit Tracker"
+from beaverhabits.i18n import t as tr
+
+PAGE_TITLE = tr("Beaver Habit Tracker")
 HOME_PAGE = "https://github.com/daya0576/beaverhabits"
 
 IMPORT_WIKI_PAGE = (

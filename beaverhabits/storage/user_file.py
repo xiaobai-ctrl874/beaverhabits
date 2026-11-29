@@ -1,9 +1,10 @@
 import asyncio
 import json
+import os
+import tempfile
 from pathlib import Path
 from typing import Optional
 
-import aiofiles
 from fastapi_users_db_sqlalchemy import UUID_ID
 from nicegui import background_tasks, core, observables
 
@@ -14,6 +15,37 @@ from beaverhabits.storage.dict import DictHabitList
 from beaverhabits.storage.storage import HabitListNotFoundError, UserStorage
 
 KEY_NAME = "data"
+
+
+def _atomic_write_text(filepath: Path, content: str, encoding: str) -> None:
+    filepath.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(
+        prefix=f".{filepath.name}.", suffix=".tmp", dir=filepath.parent
+    )
+    try:
+        with os.fdopen(fd, "w", encoding=encoding) as stream:
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, filepath)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+def write_json_snapshot(filepath: Path, content: str, encoding: str = "utf-8") -> None:
+    """Replace a complete JSON file atomically, retaining its last valid version."""
+    json.loads(content)
+    if filepath.exists():
+        try:
+            previous = filepath.read_text(encoding=encoding)
+            json.loads(previous)
+        except (ValueError, OSError):
+            logger.warning(f"Keeping existing recovery backup for {filepath}")
+        else:
+            _atomic_write_text(
+                filepath.with_suffix(filepath.suffix + ".bak"), previous, encoding
+            )
+    _atomic_write_text(filepath, content, encoding)
 
 
 class FilePersistentDict(observables.ObservableDict):
@@ -27,10 +59,34 @@ class FilePersistentDict(observables.ObservableDict):
         self._deleted = False
         self._io_lock = asyncio.Lock()
         try:
-            data = json.loads(filepath.read_text(encoding)) if filepath.exists() else {}
+            backup = filepath.with_suffix(filepath.suffix + ".bak")
+            if not filepath.exists() and backup.exists():
+                data = json.loads(backup.read_text(encoding))
+                logger.warning(f"Recovered missing storage from {backup}")
+            else:
+                data = (
+                    json.loads(filepath.read_text(encoding))
+                    if filepath.exists()
+                    else {}
+                )
         except Exception as e:
-            raise ValueError(f"Could not load storage file {filepath}", e)
+            try:
+                data = json.loads(backup.read_text(encoding))
+                logger.warning(f"Recovered damaged storage from {backup}")
+            except Exception:
+                raise ValueError(f"Could not load storage file {filepath}", e) from e
         super().__init__(data, on_change=self.backup)
+        core.app.on_shutdown(self.flush)
+
+    async def flush(self) -> None:
+        """Persist the newest in-memory state, including during graceful shutdown."""
+        async with self._io_lock:
+            if self._deleted or not self:
+                return
+            content = json.dumps(self, indent=self.indent, ensure_ascii=False)
+            await asyncio.to_thread(
+                write_json_snapshot, self.filepath, content, self.encoding or "utf-8"
+            )
 
     def backup(self) -> None:
         """Back up the data to the given file path."""
@@ -43,33 +99,21 @@ class FilePersistentDict(observables.ObservableDict):
             self.filepath.parent.mkdir(exist_ok=True)
 
         async def backup() -> None:
-            async with self._io_lock:
-                if self._deleted:
-                    return
-                try:
-                    logger.debug(f"Backing up {self.filepath}")
-                    content = json.dumps(self, indent=self.indent)
-                    assert content, "Content to write should not be empty!"
-                except Exception as e:
-                    logger.exception(f"Error while backing up {self.filepath}: {e}")
-                    return
+            await self.flush()
 
-                async with aiofiles.open(
-                    self.filepath, "w", encoding=self.encoding
-                ) as f:
-                    logger.debug(f"Writing content length: {len(content)}")
-                    await f.write(content)
-
-        if core.loop:
+        if core.is_loop_running():
             background_tasks.create_lazy(backup(), name=self.filepath.stem)
         else:
-            core.app.on_startup(backup())
+            core.app.on_startup(backup)
 
     async def delete(self) -> None:
         """Stop future backups and permanently remove the backing file."""
         self._deleted = True
         async with self._io_lock:
             self.filepath.unlink(missing_ok=True)
+            self.filepath.with_suffix(self.filepath.suffix + ".bak").unlink(
+                missing_ok=True
+            )
 
 
 class UserDiskStorage(UserStorage[DictHabitList]):
@@ -117,4 +161,6 @@ class UserDiskStorage(UserStorage[DictHabitList]):
             await persistent_dict.delete()
             return
 
-        self._path_for(user).unlink(missing_ok=True)
+        path = self._path_for(user)
+        path.unlink(missing_ok=True)
+        path.with_suffix(path.suffix + ".bak").unlink(missing_ok=True)

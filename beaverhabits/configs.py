@@ -1,16 +1,19 @@
 import calendar
 import logging
+import os
+from pathlib import Path
 from enum import Enum
+from typing import Literal
 
 import dotenv
 import pytz
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings
 
 logging.getLogger("niceGUI").setLevel(logging.INFO)
 dotenv.load_dotenv()
 
-USER_DATA_FOLDER = ".user"
+USER_DATA_FOLDER = os.environ.get("BEAVERHABITS_DATA_DIR", ".user")
 
 
 class StorageType(Enum):
@@ -27,6 +30,8 @@ class TagSelectionMode(Enum):
 class Settings(BaseSettings):
     ENV: str = "dev"
     DEBUG: bool = False
+    LANGUAGE: Literal["en", "zh-CN"] = "en"
+    OFFLINE_MODE: bool = False
 
     # SaaS
     APP_URL: str = ""
@@ -114,6 +119,30 @@ class Settings(BaseSettings):
 
     def is_trusted_env(self):
         return self.TRUSTED_LOCAL_EMAIL
+
+    @model_validator(mode="after")
+    def apply_offline_profile(self):
+        if self.OFFLINE_MODE:
+            self.HABITS_STORAGE = StorageType.USER_DISK
+            folder = Path(USER_DATA_FOLDER)
+            location = (
+                folder.as_posix() if folder.is_absolute() else f"./{folder.as_posix()}"
+            )
+            self.DATABASE_URL = f"sqlite+aiosqlite:///{location}/habits.db"
+            self.TRUSTED_LOCAL_EMAIL = "local@beaverhabits.com"
+            self.TRUSTED_EMAIL_HEADER = ""
+            self.ENABLE_PLAN = False
+            self.GOOGLE_ONE_TAP_ENABLED = False
+            self.ENABLE_DAILY_BACKUP = False
+            self.REQUIRE_ADMIN_FOR_REGISTRATION = False
+            self.MAX_USER_COUNT = -1
+            self.SENTRY_DSN = ""
+            self.HIGHLIGHT_KEY = ""
+            self.HIGHLIGHT_IO_PROJECT_ID = ""
+            self.UMAMI_ANALYTICS_ID = ""
+            self.SMTP_EMAIL_USERNAME = ""
+            self.SMTP_EMAIL_PASSWORD = ""
+        return self
 
     @field_validator("TIME_ZONE")
     @classmethod

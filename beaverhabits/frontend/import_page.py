@@ -1,3 +1,5 @@
+from beaverhabits.i18n import t as tr
+
 import csv
 import json
 from io import StringIO
@@ -5,6 +7,7 @@ from io import StringIO
 from nicegui import events, ui
 
 from beaverhabits import const
+from beaverhabits.configs import settings
 from beaverhabits.app.db import User
 from beaverhabits.frontend import icons
 from beaverhabits.frontend.layout import layout
@@ -31,7 +34,7 @@ async def import_from_json(text: str) -> HabitList:
     """
     habit_list = DictHabitList(json.loads(text))
     if not habit_list.habits:
-        raise ValueError("No habits found")
+        raise ValueError(tr("No habits found"))
     return habit_list
 
 
@@ -74,7 +77,7 @@ def import_ui_page(user: User):
             elif e.file.name.endswith(".csv"):
                 other = await import_from_csv(text)
             else:
-                raise ValueError("Unsupported format")
+                raise ValueError(tr("Unsupported format"))
 
             habit_list = await user_storage.get_user_habit_list(user)
             habits = HabitListBuilder(habit_list).status(HabitStatus.ACTIVE).build()
@@ -88,13 +91,15 @@ def import_ui_page(user: User):
 
             with ui.dialog() as dialog, ui.card().classes("w-64"):
                 ui.label(
-                    "Are you sure? "
-                    + f"{len(added)} habits will be added and "
-                    + f"{len(merged)} habits will be merged.",
+                    tr(
+                        "Import {added} new habits and merge {merged} existing habits?",
+                        added=len(added),
+                        merged=len(merged),
+                    ),
                 )
                 with ui.row():
-                    ui.button("Yes", on_click=lambda: dialog.submit("Yes"))
-                    ui.button("No", on_click=lambda: dialog.submit("No"))
+                    ui.button(tr("Yes"), on_click=lambda: dialog.submit("Yes"))
+                    ui.button(tr("No"), on_click=lambda: dialog.submit("No"))
             result = await dialog
             if result != "Yes":
                 return
@@ -104,17 +109,19 @@ def import_ui_page(user: User):
             await habit_list.merge(other)
 
             ui.notify(
-                f"Imported {len(added) + len(merged)} habits",
+                tr("Imported {count} habits", count=len(added) + len(merged)),
                 position="top",
                 color="positive",
             )
         except json.JSONDecodeError:
-            ui.notify("Import failed: Invalid JSON", color="negative", position="top")
+            ui.notify(
+                tr("Import failed: Invalid JSON"), color="negative", position="top"
+            )
         except Exception as error:
             logger.exception("Import failed")
             ui.notify(str(error), color="negative", position="top")
 
-    with layout(title="Import"):
+    with layout(title=tr("Import")):
         with ui.column().classes("gap-2"):
             # Upload: https://nicegui.io/documentation/upload
             upload = ui.upload(on_upload=handle_upload, max_files=1)
@@ -123,6 +130,7 @@ def import_ui_page(user: User):
 
             # Note
             with ui.row().classes("gap-1"):
-                ui.label("Restore your existing setup and continue")
-                with ui.link(target=const.IMPORT_WIKI_PAGE, new_tab=True):
-                    ui.icon(icons.HELP)
+                ui.label(tr("Restore your existing setup and continue"))
+                if not settings.OFFLINE_MODE:
+                    with ui.link(target=const.IMPORT_WIKI_PAGE, new_tab=True):
+                        ui.icon(icons.HELP)

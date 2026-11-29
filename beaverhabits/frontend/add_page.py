@@ -1,4 +1,5 @@
 from nicegui import ui
+from beaverhabits.i18n import t as tr
 
 from beaverhabits.frontend import components
 from beaverhabits.frontend.components import (
@@ -25,16 +26,18 @@ def add_ui(habit_list: HabitList):
             with HabitNameInput(item, refresh=add_ui.refresh) as name:
                 name.classes("col-span-8 break-all")
                 name.props(
-                    'aria-label="Habit name" aria-description="press enter to save"'
+                    f'aria-label="{tr("Habit name")}" aria-description="{tr("press enter to save")}"'
                 )
 
             star = HabitStarCheckbox(item, add_ui.refresh)
             star.classes("col-span-1")
-            star.props('aria-label="Star habit" aria-description="move to top of list"')
+            star.props(
+                f'aria-label="{tr("Star habit")}" aria-description="{tr("move to top of list")}"'
+            )
 
             delete = HabitDeleteButton(item, habit_list, add_ui.refresh)
             delete.classes("col-span-1")
-            delete.props('aria-label="Delete habit"')
+            delete.props(f'aria-label="{tr("Delete habit")}"')
 
 
 def add_page_ui(habit_list: HabitList):

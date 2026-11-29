@@ -1,3 +1,6 @@
+from beaverhabits.i18n import t as tr
+from beaverhabits.i18n import weekday_name
+
 import datetime
 from typing import List
 
@@ -48,7 +51,7 @@ def grid(columns, rows):
 
 def week_headers(days: list[datetime.date]):
     for day in days:
-        yield day.strftime("%a")
+        yield weekday_name(day.weekday())
     if settings.INDEX_SHOW_HABIT_STREAK:
         yield "Stk"
     if settings.INDEX_SHOW_HABIT_COUNT:
@@ -157,7 +160,7 @@ def index_page_ui(days: list[datetime.date], habits: HabitList):
             tag_filter_component(active_habits, refresh=habit_list_ui.refresh)
 
         if not active_habits:
-            ui.label("List is empty.").classes("mx-auto w-80")
+            ui.label(tr("List is empty.")).classes("mx-auto w-80")
             return
         habit_list_ui(days, active_habits)
 

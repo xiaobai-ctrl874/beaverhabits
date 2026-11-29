@@ -1,3 +1,5 @@
+from beaverhabits.i18n import t as tr
+
 import time
 from contextlib import contextmanager
 
@@ -26,13 +28,18 @@ from beaverhabits.storage.meta import (
     page_title,
 )
 from beaverhabits.storage.storage import Habit, HabitList
-from beaverhabits.version import IDENTITY
+
+try:
+    from beaverhabits.version import IDENTITY
+except ModuleNotFoundError:
+    from beaverhabits import __version__
+
+    IDENTITY = f"beaverhabits/{__version__}"
 
 
 def pwa_headers():
     # Extend background to iOS notch
-    ui.add_head_html(
-        """
+    ui.add_head_html("""
         <link rel="apple-touch-icon" href="/statics/images/apple-touch-icon-v4.png">
         
         <meta name="apple-mobile-web-app-title" content="Beaver">
@@ -40,8 +47,7 @@ def pwa_headers():
         
         <meta name="theme-color" content="#F9F9F9" media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)" />
-        """
-    )
+        """)
 
     # Experimental PWA
     if settings.ENABLE_IOS_STANDALONE:
@@ -60,7 +66,9 @@ def custom_headers(
     path = page_path()
     page_url = "https://beaverhabits.com" + path
     is_demo_home = path == "/demo"
-    meta_title = title or ("Live Demo - Beaver Habit Tracker" if is_demo_home else const.PAGE_TITLE)
+    meta_title = title or (
+        "Live Demo - Beaver Habit Tracker" if is_demo_home else const.PAGE_TITLE
+    )
     meta_description = description or (
         "Try the interactive Beaver Habit Tracker demo in your browser. Track daily habits without goals, no sign-up required."
         if is_demo_home
@@ -69,8 +77,7 @@ def custom_headers(
     meta_robots = robots or ("index, follow" if is_demo_home else "noindex, nofollow")
 
     # SEO meta tags
-    ui.add_head_html(
-        f"""
+    ui.add_head_html(f"""
         <!-- Basic Meta Tags -->
         <meta name="description" content="{meta_description}">
         <meta name="keywords" content="habit tracker, habit tracking, self-hosted, productivity, daily habits, habit building, open source">
@@ -115,8 +122,7 @@ def custom_headers(
             }}
         }}
         </script>
-        """
-    )
+        """)
 
     # Long-press event
     ui.add_head_html('<script src="/statics/libs/long-press-event.min.js"></script>')
@@ -147,6 +153,26 @@ def show_help_dialog():
                 ui.label(title).classes("text-lg font-bold")
                 ui.separator()
 
+                if settings.OFFLINE_MODE:
+                    ui.label(tr("Local offline mode")).classes("text-lg")
+                    ui.label(
+                        tr(
+                            "Open the menu to add habits. Click a date square to check in; press and hold to add a note."
+                        )
+                    )
+                    ui.label(
+                        tr(
+                            "Your habits are saved automatically on this computer. Export JSON for an extra backup."
+                        )
+                    )
+                    ui.label(
+                        tr(
+                            "Keep the local server running while using the app. External internet is not required."
+                        )
+                    )
+                    dialog.open()
+                    return
+
                 items = {
                     "Documentation": "https://github.com/daya0576/beaverhabits/wiki",
                     "Supporter": "https://www.beaverhabits.com/pricing",
@@ -169,34 +195,37 @@ def menu_component():
         add_menu()
         separator()
 
-        with menu_icon_item("Tools", auto_close=False).classes("pr-1"):
+        with menu_icon_item(tr("Tools"), auto_close=False).classes("pr-1"):
             with ui.item_section().props("side").classes("pl-[1px]"):
                 ui.icon(icons.CHEVRON_RIGHT)
             with ui.menu().props('anchor="top end" self="top start" auto-close'):
                 # Stats for all habtis
-                menu_icon_item("Reorder", lambda: redirect("order"))
+                menu_icon_item(tr("Reorder"), lambda: redirect("order"))
                 separator()
 
                 # Export & import
-                menu_icon_item("Export", lambda: redirect("export"))
+                menu_icon_item(tr("Export"), lambda: redirect("export"))
                 separator()
-                imp = menu_icon_item("Import", lambda: redirect("import"))
+                imp = menu_icon_item(tr("Import"), lambda: redirect("import"))
                 if is_page_demo():
                     imp.classes("disabled")
                 separator()
 
                 # Stats for all habtis
-                menu_icon_item("Stats", lambda: redirect("stats"))
+                menu_icon_item(tr("Stats"), lambda: redirect("stats"))
                 separator()
 
         separator()
 
         # About page
-        menu_icon_item("Help", show_help_dialog)
+        menu_icon_item(tr("Help"), show_help_dialog)
         separator()
 
         # Login & Logout
-        menu_icon_item("Logout", lambda: user_logout() and ui.navigate.to("/login"))
+        if not settings.OFFLINE_MODE:
+            menu_icon_item(
+                tr("Logout"), lambda: user_logout() and ui.navigate.to("/login")
+            )
 
 
 @contextmanager
@@ -221,13 +250,15 @@ def layout(
 
             if habit:
                 edit_dialog = habit_edit_dialog(habit)
-                edit_btn = menu_icon_button("sym_r_pen_size_3", tooltip="Edit habit")
+                edit_btn = menu_icon_button(
+                    "sym_r_pen_size_3", tooltip=tr("Edit habit")
+                )
                 edit_btn.on_click(edit_dialog.open)
             elif habit_list and "add" in page_path():
-                with menu_icon_button("sym_o_swap_vert", tooltip="Sort"):
+                with menu_icon_button("sym_o_swap_vert", tooltip=tr("Sort")):
                     sort_menu(habit_list)
             elif "stats" in page_path() and page_ui:
-                with menu_icon_button("sym_o_expand_content", tooltip="Date"):
+                with menu_icon_button("sym_o_expand_content", tooltip=tr("Date")):
                     stats_date_pick_menu()
 
             with menu_icon_button("sym_o_menu"):

@@ -22,6 +22,7 @@ from psutil._common import bytes2human
 from starlette import status
 
 from beaverhabits.configs import settings
+from beaverhabits.i18n import t as tr
 from beaverhabits.frontend.icons import PRIMARY_COLOR
 from beaverhabits.logger import logger
 
@@ -255,6 +256,8 @@ def timeit(threshold: float):
 
 
 def send_email(subject: str, body: str, recipients: list[str]):
+    if settings.OFFLINE_MODE:
+        raise RuntimeError("Email is disabled in offline mode")
     sender = settings.SMTP_EMAIL_USERNAME
     password = settings.SMTP_EMAIL_PASSWORD
 
@@ -375,13 +378,13 @@ def format_date_difference(start: datetime.date, today: datetime.date) -> str:
 
     parts = []
     if diff.years >= 1:
-        parts.append(f"{diff.years} years")
+        parts.append(tr("{count} years", count=diff.years))
 
     if diff.months >= 1:
-        parts.append(f"{diff.months} months")
+        parts.append(tr("{count} months", count=diff.months))
 
     if diff.days >= 1:
-        parts.append(f"{diff.days} days")
+        parts.append(tr("{count} days", count=diff.days))
 
     return " ".join(parts)
 

@@ -1,5 +1,11 @@
 # Beaver Habit Tracker
 
+This fork adds **Simplified Chinese** and a **local offline Windows launcher**.
+See [简体中文 / 本地离线使用说明](README.zh-CN.md). Place the checkout on E:, run
+`prepare-local.cmd` once online, then use `start-local.cmd` and open
+`http://127.0.0.1:8080` without external internet. Runtime environments, caches,
+and data stay in the checkout on E:.
+
 ![GitHub Release](https://img.shields.io/github/v/release/daya0576/beaverhabits)
 ![Docker Pulls](https://img.shields.io/docker/pulls/daya0576/beaverhabits)
 ![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/daya0576/beaverhabits/fly.yml)

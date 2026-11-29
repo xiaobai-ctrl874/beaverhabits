@@ -174,7 +174,11 @@ async def register_user(email: str, password: str = "") -> User:
     user = await user_create(email=email, password=password)
     # Create a dummy habit list for the new users
     days = [datetime.date.today() - datetime.timedelta(days=i) for i in range(30)]
-    habit_list = dummy_habit_list(days)
+    habit_list = (
+        DictHabitList({"habits": []})
+        if settings.OFFLINE_MODE
+        else dummy_habit_list(days)
+    )
     await get_or_create_user_habit_list(user, habit_list)
     logger.info(f"User {email} registered successfully")
     return user

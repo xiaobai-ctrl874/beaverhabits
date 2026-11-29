@@ -5,11 +5,14 @@ from io import BytesIO
 import requests
 
 from beaverhabits.logger import logger
+from beaverhabits.configs import settings
 from beaverhabits.storage.dict import DictHabitList
 from beaverhabits.storage.storage import HabitList
 
 
 def send_json_file(file: BytesIO, chat_id: str, token: str):
+    if settings.OFFLINE_MODE:
+        raise RuntimeError("Remote backup is disabled in offline mode")
     url = f"https://api.telegram.org/bot{token}/sendDocument"
     files = {"document": file}
     data = {"chat_id": chat_id}

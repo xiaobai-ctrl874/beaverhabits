@@ -1,3 +1,5 @@
+from beaverhabits.i18n import t as tr
+
 from nicegui import ui
 from paddle_billing import Client, Environment, Options
 
@@ -70,7 +72,7 @@ def icon(text: str, url: str, icon_str: str, tooltip: str):
 
 def description():
     with ui.row().classes("w-full"):
-        link("Beaver Habit Tracker", const.GUI).classes("text-3xl font-bold")
+        link(tr("Beaver Habit Tracker"), const.GUI).classes("text-3xl font-bold")
         ui.space()
         icon("", "/login", "sym_r_login", tooltip="Login")
         icon("", const.HOME_PAGE, "eva-github", tooltip="Star us on Github!")
@@ -113,7 +115,9 @@ def demo():
             "Make it <b>satisfying</b>: tracking can become its own form of reward",
         ]
         for reason in reasons:
-            ui.html(reason, sanitize=False).style("font-size: 1rem; margin: 0px !important;")
+            ui.html(reason, sanitize=False).style(
+                "font-size: 1rem; margin: 0px !important;"
+            )
 
     with ui.grid(columns=3).classes("w-full gap-1"):
         for image in IMAGES:

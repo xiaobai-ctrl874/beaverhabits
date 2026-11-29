@@ -1,3 +1,5 @@
+from beaverhabits.i18n import t as tr
+
 import datetime
 
 from nicegui import ui
@@ -40,13 +42,13 @@ def streaks(today: datetime.date, habit: Habit):
 
 def history(today: datetime.date, habit: Habit):
     with compat_card():
-        ui.label("History").classes("text-lg")
+        ui.label(tr("History")).classes("text-lg")
         habit_history(today, habit, total_months=48)
 
 
 def notes(habit: Habit, limit: int = 100):
     with compat_card():
-        ui.label("Notes").classes("text-lg")
+        ui.label(tr("Notes")).classes("text-lg")
         habit_notes(habit, limit=limit)
 
 

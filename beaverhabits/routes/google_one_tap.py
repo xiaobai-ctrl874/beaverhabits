@@ -45,6 +45,10 @@ def google_one_tap_login() -> None:
 
 @app.post("/google/auth")
 async def google_auth(credential: str = Form(...)) -> RedirectResponse:
+    if settings.OFFLINE_MODE:
+        raise HTTPException(
+            status_code=403, detail="Online login is disabled in offline mode"
+        )
     logger.info("Authenticating Google One Tap token")
     async with httpx.AsyncClient() as http_client:
         response = await http_client.get(

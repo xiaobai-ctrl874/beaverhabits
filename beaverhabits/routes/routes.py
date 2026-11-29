@@ -1,3 +1,5 @@
+from beaverhabits.i18n import t as tr
+
 import io
 import time
 from typing import Annotated, Optional
@@ -144,7 +146,7 @@ async def demo_chip_sets() -> None:
 async def demo_export() -> None:
     habit_list = views.get_session_habit_list()
     if not habit_list:
-        ui.notify("No habits to export", color="negative")
+        ui.notify(tr("No habits to export"), color="negative")
         return
     await views.export_user_habit_list(habit_list, "demo")
 
@@ -202,7 +204,7 @@ async def gui_habit_page_heatmap(
 async def gui_export(user: User = Depends(current_active_user)) -> None:
     habit_list = await views.get_user_habit_list(user)
     if not habit_list:
-        ui.notify("No habits to export", color="negative")
+        ui.notify(tr("No habits to export"), color="negative")
         return
     await export_page(habit_list, user)
 
@@ -244,10 +246,10 @@ async def login_page(client: Client) -> Optional[RedirectResponse]:
 
     async def try_login():
         if not email.value:
-            ui.notify("Email is required", color="negative")
+            ui.notify(tr("Email is required"), color="negative")
             return
         if not password.value:
-            ui.notify("Password is required", color="negative")
+            ui.notify(tr("Password is required"), color="negative")
             return
 
         logger.info(f"Trying to login with {email.value}")
@@ -256,7 +258,7 @@ async def login_page(client: Client) -> Optional[RedirectResponse]:
             await views.login_user(user)
             ui.navigate.to(GUI_ROOT_PATH)
         else:
-            ui.notify("email or password wrong!", color="negative")
+            ui.notify(tr("email or password wrong!"), color="negative")
 
     try:
         # Wait for the handshake before sending events to the server
@@ -265,7 +267,7 @@ async def login_page(client: Client) -> Optional[RedirectResponse]:
         # Ignore weak dependency
         logger.warning("Client not connected, skipping...")
 
-    with auth_card(title="Sign in", func=try_login):
+    with auth_card(title=tr("Sign in"), func=try_login):
         email = auth_email()
         password = auth_password().on("keydown.enter", try_login)
 
@@ -292,14 +294,14 @@ async def register_page():
 
     async def try_register():
         if not email.value:
-            ui.notify("Email is required", color="negative")
+            ui.notify(tr("Email is required"), color="negative")
             return
         if (
             not password1.value
             or not password2.value
             or password1.value != password2.value
         ):
-            ui.notify("Passwords do not match", color="negative")
+            ui.notify(tr("Passwords do not match"), color="negative")
             return
 
         try:
@@ -315,15 +317,17 @@ async def register_page():
 
     await views.validate_max_user_count()
 
-    with auth_card(title="Sign up", func=try_register):
+    with auth_card(title=tr("Sign up"), func=try_register):
         email = auth_email()
         password1 = auth_password().on("keydown.enter", try_register)
-        password2 = auth_password("Confirm password").on("keydown.enter", try_register)
+        password2 = auth_password(tr("Confirm password")).on(
+            "keydown.enter", try_register
+        )
 
         with ui.row().classes("gap-2 w-full items-center"):
             auth_forgot_password(email, views.forgot_password)
             ui.space()
-            auth_redirect("Sign in", "/login")
+            auth_redirect(tr("Sign in"), "/login")
 
 
 @ui.page("/reset-password", title="Reset Password - Beaver Habit Tracker")
@@ -336,19 +340,19 @@ async def forgot_password_page(user: User = Depends(get_reset_user)):
 
     async def try_reset():
         if not password1.value or not password2.value:
-            ui.notify("Password is required", color="negative")
+            ui.notify(tr("Password is required"), color="negative")
             return
         if password1.value != password2.value:
-            ui.notify("Passwords do not match", color="negative")
+            ui.notify(tr("Passwords do not match"), color="negative")
             return
 
         logger.info(f"Trying to reset password for {user.email}")
         await views.reset_password(user, password1.value)
 
-    with auth_card(title="Reset password", func=try_reset):
+    with auth_card(title=tr("Reset password"), func=try_reset):
         auth_email(user.email).disable()
-        password1 = auth_password("New password")
-        password2 = auth_password("Confirm password")
+        password1 = auth_password(tr("New password"))
+        password2 = auth_password(tr("Confirm password"))
 
 
 @app.post("/assets")
@@ -374,6 +378,17 @@ async def get_note_image(image_id: str, user: User = Depends(current_active_user
 
 
 def init_gui_routes(fastapi_app: FastAPI):
+    if settings.OFFLINE_MODE:
+        from beaverhabits.local import OFFLINE_CONTENT_SECURITY_POLICY
+
+        @fastapi_app.middleware("http")
+        async def offline_content_policy(request: Request, call_next):
+            response = await call_next(request)
+            response.headers["Content-Security-Policy"] = (
+                OFFLINE_CONTENT_SECURITY_POLICY
+            )
+            return response
+
     def handle_exception(exception: Exception):
         if isinstance(exception, HTTPException):
             if exception.status_code == status.HTTP_429_TOO_MANY_REQUESTS:
@@ -430,6 +445,7 @@ def init_gui_routes(fastapi_app: FastAPI):
         favicon="statics/images/favicon.svg",
         dark=settings.DARK_MODE,
         reconnect_timeout=10,
+        language="zh-CN" if settings.LANGUAGE == "zh-CN" else "en-US",
         # Viewport Settings for Web Applications
         # https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/UsingtheViewport/UsingtheViewport.html#//apple_ref/doc/uid/TP40006509-SW19
         viewport="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no",

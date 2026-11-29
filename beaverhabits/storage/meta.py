@@ -1,3 +1,5 @@
+from beaverhabits.i18n import t as tr
+
 from nicegui import context
 
 from beaverhabits.storage.storage import Habit
@@ -7,7 +9,7 @@ GUI_ROOT_PATH = "/gui"
 
 
 def page_title() -> str:
-    return "Demo" if is_page_demo() else "Habits"
+    return tr("Demo") if is_page_demo() else tr("Habits")
 
 
 def page_path() -> str:
