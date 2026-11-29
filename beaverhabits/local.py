@@ -57,7 +57,7 @@ def configure_local_environment() -> Path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="BeaverHabits local offline server")
-    parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("--port", type=int, default=8081)
     args = parser.parse_args()
     configure_local_environment()
     import uvicorn

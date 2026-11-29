@@ -16,7 +16,7 @@
 - Keep the original storage schema and English configuration option.
 - Daily startup must not download dependencies or require external internet.
 - New environments, caches, temporary files, and data must stay on E:.
-- Default local listener is `127.0.0.1:8080`.
+- Default local listener is `127.0.0.1:8081`.
 
 ## Review focus
 

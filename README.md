@@ -3,7 +3,7 @@
 This fork adds **Simplified Chinese** and a **local offline Windows launcher**.
 See [简体中文 / 本地离线使用说明](README.zh-CN.md). Place the checkout on E:, run
 `prepare-local.cmd` once online, then use `start-local.cmd` and open
-`http://127.0.0.1:8080` without external internet. Runtime environments, caches,
+`http://127.0.0.1:8081` without external internet. Runtime environments, caches,
 and data stay in the checkout on E:.
 
 ![GitHub Release](https://img.shields.io/github/v/release/daya0576/beaverhabits)
@@ -55,7 +55,7 @@ docker run -d --name beaverhabits \
   -u $(id -u):$(id -g) \
   -e HABITS_STORAGE=USER_DISK \
   -v ./beaver/:/app/.user/ \
-  -p 8080:8080 \
+  -p 8081:8081 \
   daya0576/beaverhabits:latest
 ```
 
@@ -75,7 +75,7 @@ services:
     volumes:
       - ./beaver/:/app/.user/ # Change directory to match your docker file scheme.
     ports:
-      - 8080:8080
+      - 8081:8081
     restart: unless-stopped
     image: daya0576/beaverhabits:latest
 ```

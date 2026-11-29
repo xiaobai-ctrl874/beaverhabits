@@ -1,4 +1,4 @@
-param([int]$Port = 8080)
+param([int]$Port = 8081)
 . (Join-Path $PSScriptRoot 'local-paths.ps1')
 
 $python = Join-Path $projectRoot '.venv\Scripts\python.exe'
